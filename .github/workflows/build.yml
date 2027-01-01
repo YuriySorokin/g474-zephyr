@@ -60,11 +60,15 @@ jobs:
         id: build
         run: |
           set -o pipefail
-          cd workspace
-          echo "=== workspace: ==="; ls -la
-          echo "=== app: ==="; ls -la app 2>&1
-          echo "=== find CMakeLists: ==="; find . -maxdepth 2 -name CMakeLists.txt 2>/dev/null | head
-          west build -b nucleo_g474re/stm32g474ret6 app 2>&1 | tee build.log
+          {
+            cd workspace || exit 1
+            pwd
+            ls -la
+            echo "--- app:"; ls -la app
+            echo "--- west list:"; west list 2>&1 | head -20
+            echo "--- CMakeLists head:"; head -5 app/CMakeLists.txt
+            west build -b nucleo_g474re/stm32g474ret6 app
+          } 2>&1 | tee build.log
 
       - name: Publish build log (всегда, даже при ошибке)
         if: always()

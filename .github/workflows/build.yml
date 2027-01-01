@@ -67,7 +67,7 @@ jobs:
             echo "--- app:"; ls -la app
             echo "--- west list:"; west list 2>&1 | head -20
             echo "--- CMakeLists head:"; head -5 app/CMakeLists.txt
-            west build -b nucleo_g474re/stm32g474ret6 app
+            west build -b nucleo_g474re/stm32g474ret6 app/app
           } 2>&1 | tee build.log
 
       - name: Publish build log (всегда, даже при ошибке)

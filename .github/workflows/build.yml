@@ -34,6 +34,10 @@ jobs:
           pip3 install --user --break-system-packages west
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Git auth for private repo (для west init)
+        run: |
+          git config --global url."https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/".insteadOf "https://github.com/"
+
       - name: Fetch Zephyr SDK (arm-zephyr-eabi)
         run: |
           wget -q "https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${SDK_VERSION}/zephyr-sdk-${SDK_VERSION}_linux-x86_64_minimal.tar.xz"
@@ -41,7 +45,9 @@ jobs:
           "$HOME/zephyr-sdk-${SDK_VERSION}/setup.sh" -t arm-zephyr-eabi -h
 
       - name: West init and update
+        id: init
         run: |
+          set -o pipefail
           {
             west init -m "https://github.com/${{ github.repository }}.git" --mr "${{ github.ref_name }}" workspace
             cd workspace
@@ -51,7 +57,9 @@ jobs:
           } 2>&1 | tee init.log
 
       - name: Build firmware
+        id: build
         run: |
+          set -o pipefail
           cd workspace
           west build -b nucleo_g474re/stm32g474ret6 app 2>&1 | tee build.log
 
@@ -62,11 +70,11 @@ jobs:
           git switch -C build-logs
           mkdir -p logs
           cp ../workspace/build.log "logs/build-${{ github.run_number }}.log" 2>/dev/null || true
-          cp ../workspace/init.log "logs/init-${{ github.run_number }}.log" 2>/dev/null || true
-          echo "${{ job.status }} run=${{ github.run_number }} sha=${{ github.sha }}" > logs/LATEST.txt
+          cp ../init.log "logs/init-${{ github.run_number }}.log" 2>/dev/null || true
+          echo "init=${{ steps.init.outcome }} build=${{ steps.build.outcome }} run=${{ github.run_number }} sha=${{ github.sha }}" > logs/LATEST.txt
           git add logs
           git -c user.name="github-actions" -c user.email="github-actions@github.com" \
-            commit -m "logs: run ${{ github.run_number }} status=${{ job.status }}" --allow-empty
+            commit -m "logs: run ${{ github.run_number }} init=${{ steps.init.outcome }} build=${{ steps.build.outcome }}" --allow-empty
           git push -f origin build-logs
 
       - name: Publish firmware to branch

@@ -42,18 +42,35 @@ jobs:
 
       - name: West init and update
         run: |
-          west init -m "https://github.com/${{ github.repository }}.git" --mr "${{ github.ref_name }}" workspace
-          cd workspace
-          west update --fetch-opt=--depth=1
-          west zephyr-export
-          pip3 install --user --break-system-packages -r zephyr/scripts/requirements.txt
+          {
+            west init -m "https://github.com/${{ github.repository }}.git" --mr "${{ github.ref_name }}" workspace
+            cd workspace
+            west update --fetch-opt=--depth=1
+            west zephyr-export
+            pip3 install --user --break-system-packages -r zephyr/scripts/requirements.txt
+          } 2>&1 | tee init.log
 
       - name: Build firmware
         run: |
           cd workspace
-          west build -b nucleo_g474re/stm32g474ret6 app
+          west build -b nucleo_g474re/stm32g474ret6 app 2>&1 | tee build.log
+
+      - name: Publish build log (всегда, даже при ошибке)
+        if: always()
+        working-directory: repo
+        run: |
+          git switch -C build-logs
+          mkdir -p logs
+          cp ../workspace/build.log "logs/build-${{ github.run_number }}.log" 2>/dev/null || true
+          cp ../workspace/init.log "logs/init-${{ github.run_number }}.log" 2>/dev/null || true
+          echo "${{ job.status }} run=${{ github.run_number }} sha=${{ github.sha }}" > logs/LATEST.txt
+          git add logs
+          git -c user.name="github-actions" -c user.email="github-actions@github.com" \
+            commit -m "logs: run ${{ github.run_number }} status=${{ job.status }}" --allow-empty
+          git push -f origin build-logs
 
       - name: Publish firmware to branch
+        if: success()
         working-directory: repo
         run: |
           git switch -C firmware

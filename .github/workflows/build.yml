@@ -51,7 +51,7 @@ jobs:
           {
             west init -m "https://github.com/${{ github.repository }}.git" --mr "${{ github.ref_name }}" workspace
             cd workspace
-            west update --fetch-opt=--depth=1
+            west update
             west zephyr-export
             pip3 install --user --break-system-packages -r zephyr/scripts/requirements.txt
           } 2>&1 | tee init.log

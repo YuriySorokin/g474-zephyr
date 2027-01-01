@@ -58,17 +58,16 @@ jobs:
 
       - name: Build firmware
         id: build
+        working-directory: workspace
         run: |
-          set -o pipefail
           {
-            cd workspace || exit 1
             pwd
             ls -la
-            echo "--- app:"; ls -la app
-            echo "--- west list:"; west list 2>&1 | head -20
-            echo "--- CMakeLists head:"; head -5 app/CMakeLists.txt
+            ls -la app/app
+            west list | head -15
             west build -b nucleo_g474re/stm32g474ret6 app/app
-          } 2>&1 | tee build.log
+          } > build.log 2>&1 || { echo "BUILD FAILED, tail of build.log:"; tail -60 build.log; exit 1; }
+          tail -10 build.log
 
       - name: Publish build log (всегда, даже при ошибке)
         if: always()

@@ -61,6 +61,9 @@ jobs:
         run: |
           set -o pipefail
           cd workspace
+          echo "=== workspace: ==="; ls -la
+          echo "=== app: ==="; ls -la app 2>&1
+          echo "=== find CMakeLists: ==="; find . -maxdepth 2 -name CMakeLists.txt 2>/dev/null | head
           west build -b nucleo_g474re/stm32g474ret6 app 2>&1 | tee build.log
 
       - name: Publish build log (всегда, даже при ошибке)

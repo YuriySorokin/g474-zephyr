@@ -53,7 +53,7 @@ tar xf zephyr-sdk-0.16.8_linux-*.tar.xz -C ~
 
 ```sh
 cd zephyr-g474
-west build -b nucleo_g474re/stm32g474ret6 app
+west build -b nucleo_g474re/stm32g474xx app
 # результат: build/zephyr/zephyr.bin
 ```
 

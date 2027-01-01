@@ -65,7 +65,7 @@ jobs:
             ls -la
             ls -la app/app
             west list | head -15
-            west build -b nucleo_g474re/stm32g474ret6 app/app
+            west build -b nucleo_g474re/stm32g474xx app/app
           } > build.log 2>&1 || { echo "BUILD FAILED, tail of build.log:"; tail -60 build.log; exit 1; }
           tail -10 build.log
 
@@ -98,7 +98,7 @@ jobs:
             echo "run: ${{ github.run_number }}"
             echo "zephyr: ${{ env.ZEPHYR_VERSION }}"
             echo "sdk: ${{ env.SDK_VERSION }}"
-            echo "board: nucleo_g474re/stm32g474ret6"
+            echo "board: nucleo_g474re/stm32g474xx"
           } > dist/BUILD_INFO.txt
           git add dist
           git -c user.name="github-actions" -c user.email="github-actions@github.com" \

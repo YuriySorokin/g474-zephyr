@@ -1,0 +1,6 @@
+repo: YuriySorokin/g474-zephyr
+commit: e440867f1cdcce363b482663e93ae38fba1740b9
+run: 9
+zephyr: v4.1.0
+sdk: 0.16.8
+board: nucleo_g474re/stm32g474xx

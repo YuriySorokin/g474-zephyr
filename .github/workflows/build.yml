@@ -1,0 +1,75 @@
+name: build-zephyr
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ZEPHYR_VERSION: v4.1.0
+  SDK_VERSION: "0.16.8"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git cmake ninja-build gperf ccache dfu-util \
+            device-tree-compiler wget xz-utils file \
+            make gcc g++ python3-pip python3-venv python3-setuptools \
+            python3-wheel libmagic1
+
+      - name: Install west
+        run: |
+          pip3 install --user --break-system-packages west
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Zephyr SDK (arm-zephyr-eabi)
+        run: |
+          wget -q "https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${SDK_VERSION}/zephyr-sdk-${SDK_VERSION}_linux-x86_64_minimal.tar.xz"
+          tar xf "zephyr-sdk-${SDK_VERSION}_linux-x86_64_minimal.tar.xz" -C "$HOME"
+          "$HOME/zephyr-sdk-${SDK_VERSION}/setup.sh" -t arm-zephyr-eabi -h
+
+      - name: West init and update
+        run: |
+          west init -m "https://github.com/${{ github.repository }}.git" --mr "${{ github.ref_name }}" workspace
+          cd workspace
+          west update --fetch-opt=--depth=1
+          west zephyr-export
+          pip3 install --user --break-system-packages -r zephyr/scripts/requirements.txt
+
+      - name: Build firmware
+        run: |
+          cd workspace
+          west build -b nucleo_g474re/stm32g474ret6 app
+
+      - name: Publish firmware to branch
+        working-directory: repo
+        run: |
+          git switch -C firmware
+          mkdir -p dist
+          cp ../workspace/build/zephyr/zephyr.bin dist/
+          cp ../workspace/build/zephyr/zephyr.elf dist/
+          cp ../workspace/build/zephyr/zephyr.hex dist/
+          {
+            echo "repo: ${{ github.repository }}"
+            echo "commit: ${{ github.sha }}"
+            echo "run: ${{ github.run_number }}"
+            echo "zephyr: ${{ env.ZEPHYR_VERSION }}"
+            echo "sdk: ${{ env.SDK_VERSION }}"
+            echo "board: nucleo_g474re/stm32g474ret6"
+          } > dist/BUILD_INFO.txt
+          git add dist
+          git -c user.name="github-actions" -c user.email="github-actions@github.com" \
+            commit -m "firmware: build ${{ github.run_number }} (${{ github.sha }})"
+          git push -f origin firmware

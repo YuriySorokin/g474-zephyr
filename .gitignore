@@ -1,0 +1,9 @@
+# локальная сборка (T1): west создаёт рядом zephyr/, modules/ и т.д.
+/.west/
+/zephyr/
+/modules/
+/tools/
+/hal/
+/bootloader/
+/build/
+*.orig

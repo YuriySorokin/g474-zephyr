@@ -1,0 +1,23 @@
+/* Overlay для nucleo_g474re — здесь переопределяются/добавляются узлы devicetree.
+ *
+ * Пример: вывести ШИМ на Arduino D3 (PB0, TIM3_CH3) и использовать его как led1.
+ * Раскомментируйте блок ниже и добавьте CONFIG_PWM=y в prj.conf,
+ * тогда светодиодом можно управлять через pwm API.
+ */
+
+// &timers3 {
+// 	status = "okay";
+// 	st,prescaler = <10000>;
+//
+// 	pwm3: pwm {
+// 		status = "okay";
+// 		pinctrl-0 = <&tim3_ch3_pb0>;
+// 		pinctrl-names = "default";
+// 	};
+// };
+//
+// / {
+// 	aliases {
+// 		pwm-led0 = &pwm3;
+// 	};
+// };
